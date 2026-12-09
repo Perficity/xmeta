@@ -5,13 +5,14 @@ import { installCommand, repository, siteOrigin, version, windowsInstallCommand 
 
 export const agentGuide = `# xmeta Agent Guide
 
-> xmeta ${version} reads and writes properties on existing local files and directories. Its companion SQLite extension uses the fs_meta module. Metadata lives in native xattr (macOS/Linux) or NTFS ADS (Windows), not in a sidecar or index database.
+> xmeta ${version} reads and writes properties on existing local files and directories. Its companion SQLite extension uses the fs_meta module. File properties and folder schemas live in native xattr (macOS/Linux) or NTFS ADS (Windows); SQL queries can optionally use a rebuildable local attribute index.
 
 ## Choose the right interface
 
-- Use xmeta for metadata reads, edits, folder schema, and read-only SQL queries. SQLite and the existing fs_meta extension are bundled; no external SQLite installation, .load step, index, or database file is needed.
+- Use xmeta for metadata reads, edits, folder schema, index management, and read-only SQL queries. SQLite and the existing fs_meta extension are bundled; no external SQLite installation or .load step is needed.
 - Use the separate fs_meta extension when integrating filesystem metadata into an existing SQLite application, including SQL updates. Ordinary CLI users can stay with xmeta.
 - Use Eidos Lite as the general-purpose GUI. Its file metadata management feature requires a Spark license. There is no xmeta scan, serve, or embedded Web UI command.
+- Install the portable [Agent Skill](${repository}/tree/main/skills/xmeta) via \`npx skills add mayneyao/xmeta\` to equip compatible coding agents with workflows and references.
 - Read the [CLI reference](${siteOrigin}/docs/cli.md) and [extension reference](${siteOrigin}/docs/extension.md) for the actual flags, SQL behavior, and limits. Do not infer commands from the product name.
 
 ## Install and inspect
@@ -73,7 +74,9 @@ The schema is a separate <metadata-namespace>.schema attribute on the root direc
 xmeta query "./notes" "SELECT id, rating FROM files WHERE rating >= ? ORDER BY rating DESC, id" --params '[4]' --limit 50 --offset 0 --json
 \`\`\`
 
-xmeta query defaults to the current folder and, without SQL, lists file paths, sizes, and its custom columns. --json returns columns, rows as objects, limit, offset, and has_more. Use --params with a JSON array for bound SQL values, and --limit / --offset to page results. The default limit is 100, maximum 10000. Use stable ORDER BY on an unchanged folder; filesystem changes between invocations can move page boundaries. General queries enumerate the whole tree and collect filesystem stats before returning rows; pagination does not make enumeration incremental. Custom metadata is read on demand, while sorts and aggregates may read it across the whole tree. Equality lookups on id can resolve a path directly.
+xmeta query defaults to the current folder and, without SQL, lists file paths, sizes, and its custom columns. --json returns columns, rows as objects, limit, offset, and has_more. Use --params with a JSON array for bound SQL values, and --limit / --offset to page results. The default limit is 100, maximum 10000. Use stable ORDER BY on an unchanged folder; filesystem changes between invocations can move page boundaries.
+
+The default --index auto mode checks the directory tree for changes before serving indexed scans; --index-ttl N reuses a recently synchronized index within N milliseconds. For explicit snapshot queries, run xmeta index sync "<folder>" and pass --index cached (inspect with xmeta index status "<folder>" or remove with xmeta index clear "<folder>"; override cache location via XMETA_INDEX_DIR). Pass --index none for a live scan. General queries enumerate the whole tree and collect filesystem stats unless --index cached is used; pagination does not make initial enumeration incremental. Equality lookups on id resolve a path directly in all modes.
 
 query accepts one read-only statement. SQL writes, ATTACH, PRAGMA, extension loading, and fs_meta_patch are blocked. Use xmeta property commands for changes. Column names must be unique; use AS aliases. BLOB results are objects with a $blob hexadecimal string. SQL execution defaults to a 10000 ms progress-handler timeout; it cannot interrupt a native directory scan or filesystem call while it is running. Read the CLI reference for error codes and output details.
 
@@ -107,19 +110,20 @@ export type AgentDocument = keyof typeof agentDocuments;
 
 export const llmsIndex = `# xmeta
 
-> Native file metadata for agents and people. xmeta reads and writes properties on existing files; its fs_meta extension exposes a folder as a writable SQLite virtual table. Properties live in xattr (macOS/Linux) or NTFS ADS (Windows), with no sidecar or index database.
+> Native file metadata for agents and people. xmeta reads and writes properties on existing files; its fs_meta extension exposes a folder as a writable SQLite virtual table. Properties and folder schemas live in xattr (macOS/Linux) or NTFS ADS (Windows), with optional rebuildable local attribute indexes for fast SQL queries.
 
-This site documents release ${version}. Use xmeta --version and --help to check the installed version. xmeta bundles SQLite and fs_meta: use xmeta query for folder SQL and xmeta schema for field declarations stored on the root folder. The separate extension is for SQLite application integration; Eidos Lite provides the general-purpose GUI; file metadata management there requires a Spark license. Respect target paths and namespaces, inspect before edits, and re-read after writes. query is read-only; CLI metadata writes are immediate, not SQL-transactional.
+This site documents release ${version}. Use xmeta --version and --help to check the installed version. xmeta bundles SQLite and fs_meta: use xmeta query for folder SQL, xmeta schema for field declarations stored on the root folder, and xmeta index for attribute cache management. The separate extension is for SQLite application integration; Eidos Lite provides the general-purpose GUI; file metadata management there requires a Spark license. Respect target paths and namespaces, inspect before edits, and re-read after writes. query is read-only; CLI metadata writes are immediate, not SQL-transactional.
 
 ## Documentation
 
-- [Agent guide](${siteOrigin}/docs/agent-guide.md): Installation, metadata edits, folder schemas, built-in SQL queries, namespaces, read/preview/write/verify workflow, and operating limits.
+- [Agent guide](${siteOrigin}/docs/agent-guide.md): Installation, metadata edits, folder schemas, built-in SQL queries, attribute indexes, namespaces, read/preview/write/verify workflow, and operating limits.
 - [CLI reference](${siteOrigin}/docs/cli.md): Exact xmeta commands, flags, configuration precedence, assignment syntax, exit codes, and limitations.
 - [SQLite extension reference](${siteOrigin}/docs/extension.md): Separate extension installation/loading, virtual-table schema, queries, metadata writes, scalar functions, and transaction semantics.
 - [Full documentation](${siteOrigin}/llms-full.txt): The agent guide and both references in one plain-text Markdown document.
 
 ## Optional
 
+- [Agent skill](${repository}/tree/main/skills/xmeta/SKILL.md): Installable Agent Skills package (\`npx skills add mayneyao/xmeta\`).
 - [Repository](${repository}): Source code, license, and development information.
 - [Release ${version}](${repository}/releases/tag/v${version}): Native CLI, separate SQLite extension, and SHA256SUMS for supported platforms.
 `;

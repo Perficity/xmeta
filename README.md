@@ -212,12 +212,25 @@ use the CLI property commands for edits.
 - Virtual-table writes participate in SQLite transaction rollback. Direct `xmeta`
   writes take effect immediately and require external serialization.
 
+## Use with AI agents
+
+Install the `xmeta` [Agent Skill](skills/xmeta/SKILL.md) (follows the open Agent Skills specification) so AI coding agents like Claude Code, Codex, Cursor, and Gemini CLI can read, tag, and query files with `xmeta`:
+
+```bash
+# Install the xmeta skill for your AI coding agent (Claude Code, Codex, Cursor, etc.)
+npx skills add mayneyao/xmeta
+# Or install globally across projects
+npx skills add mayneyao/xmeta -g
+```
+
 ## Documentation
 
 - [Extension reference](docs/extension.md): schema, configuration, scalar
   functions, transactions, and platform details.
 - [CLI reference](docs/cli.md): commands, namespace configuration, options, and
   exit codes.
+- [Agent skill](skills/xmeta/SKILL.md): installable Agent Skills package for
+  operating xmeta via AI agents.
 - [Agent guide](https://xmeta.eidos.space/docs/agent-guide.md) and
   [llms.txt](https://xmeta.eidos.space/llms.txt): workflows and documentation discovery.
 - [Release notes](RELEASE_NOTES.md): shipped changes and compatibility details.

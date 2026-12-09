@@ -72,8 +72,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Test CLI installers
-        run: node --test site/test/installers.test.mjs
+      - name: Test CLI installers and agent skills
+        run: node --test site/test/installers.test.mjs site/test/skills.test.mjs
 
   site:
     name: Site
