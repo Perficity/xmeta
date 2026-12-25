@@ -108,15 +108,20 @@ jobs:
 
           # Package the native CLI separately so extension downloads stay unchanged.
           cli_src="target/${{ matrix.target }}/release/${{ matrix.cli_name }}"
+          hexis_name="${{ matrix.cli_name }}"
+          hexis_name="${hexis_name/xmeta/hexis}"
+          hexis_src="target/${{ matrix.target }}/release/${hexis_name}"
           if [[ "${{ matrix.cli_name }}" == *.exe ]]; then
+            cp "$hexis_src" "dist/hexis-${{ matrix.target }}.exe"
             cp "$cli_src" "dist/xmeta-${{ matrix.target }}.exe"
           else
+            cp "$hexis_src" "dist/hexis-${{ matrix.target }}"
             cp "$cli_src" "dist/xmeta-${{ matrix.target }}"
           fi
 
           mkdir -p staging-cli
-          cp "$cli_src" staging-cli/
-          cli_archive_base="xmeta-${tag}-${{ matrix.target }}"
+          cp "$hexis_src" "$cli_src" staging-cli/
+          cli_archive_base="hexis-${tag}-${{ matrix.target }}"
           if [[ "${{ matrix.archive_ext }}" == "zip" ]]; then
             if command -v 7z >/dev/null 2>&1; then
               (cd staging-cli && 7z a "../dist/${cli_archive_base}.zip" .)

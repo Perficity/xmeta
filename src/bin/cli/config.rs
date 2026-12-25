@@ -2,12 +2,13 @@
 //!
 //! Precedence:
 //! 1. `--namespace`
-//! 2. `FS_META_NAMESPACE`
+//! 2. `HEXIS_NAMESPACE` (fallback: `FS_META_NAMESPACE`)
 //! 3. `--config <FILE>`
-//! 4. nearest `.xmeta.json` from the target path (or cwd)
-//! 5. user config at `$XDG_CONFIG_HOME/xmeta/config.json` / `%APPDATA%\xmeta\config.json`
+//! 4. nearest `.hexis.json` (fallback: `.xmeta.json`) from the target path (or cwd)
+//! 5. user config at `$XDG_CONFIG_HOME/hexis/config.json` / `%APPDATA%\hexis\config.json`
+//!    (fallback: `xmeta/config.json`)
 //! 6. `space.eidos.meta`
-use crate::error::{CliError, CliErrorKind};
+use super::error::{CliError, CliErrorKind};
 use fs_meta::properties::{self, DEFAULT_NAMESPACE};
 use serde_json::{Map, Value};
 use std::env;
@@ -15,8 +16,10 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-pub const ENV_NAMESPACE: &str = "FS_META_NAMESPACE";
-pub const PROJECT_FILE: &str = ".xmeta.json";
+pub const ENV_NAMESPACE: &str = "HEXIS_NAMESPACE";
+pub const LEGACY_ENV_NAMESPACE: &str = "FS_META_NAMESPACE";
+pub const PROJECT_FILE: &str = ".hexis.json";
+pub const LEGACY_PROJECT_FILE: &str = ".xmeta.json";
 
 #[derive(Debug, Clone)]
 pub enum Source {
@@ -81,6 +84,7 @@ pub fn resolve(
     target: Option<&Path>,
 ) -> Result<Resolved, CliError> {
     let user_path = user_config_path();
+    let legacy_user_path = legacy_user_config_path();
     let project_path = project_config_path(target);
     let explicit_path = explicit_config.map(Path::to_path_buf);
 
@@ -143,6 +147,18 @@ pub fn resolve(
         }
     }
 
+    if let Some(path) = &legacy_user_path {
+        if let Some(namespace) = load_namespace(path)? {
+            return Ok(Resolved {
+                namespace,
+                source: Source::User(path.clone()),
+                user_path,
+                project_path,
+                explicit_path,
+            });
+        }
+    }
+
     Ok(Resolved {
         namespace: DEFAULT_NAMESPACE.to_owned(),
         source: Source::Default,
@@ -154,17 +170,26 @@ pub fn resolve(
 
 /// User-level config path, following XDG on Unix and APPDATA on Windows.
 pub fn user_config_path() -> Option<PathBuf> {
+    user_config_path_for("hexis")
+}
+
+/// Legacy user-level config path (`xmeta/config.json`), read as fallback.
+pub fn legacy_user_config_path() -> Option<PathBuf> {
+    user_config_path_for("xmeta")
+}
+
+fn user_config_path_for(app: &str) -> Option<PathBuf> {
     #[cfg(windows)]
     {
         if let Some(base) = non_empty_env("APPDATA") {
-            return Some(PathBuf::from(base).join("xmeta").join("config.json"));
+            return Some(PathBuf::from(base).join(app).join("config.json"));
         }
         if let Some(home) = non_empty_env("USERPROFILE") {
             return Some(
                 PathBuf::from(home)
                     .join("AppData")
                     .join("Roaming")
-                    .join("xmeta")
+                    .join(app)
                     .join("config.json"),
             );
         }
@@ -174,14 +199,14 @@ pub fn user_config_path() -> Option<PathBuf> {
         if let Some(base) = non_empty_env("XDG_CONFIG_HOME") {
             let base = PathBuf::from(base);
             if base.is_absolute() {
-                return Some(base.join("xmeta").join("config.json"));
+                return Some(base.join(app).join("config.json"));
             }
         }
         if let Some(home) = non_empty_env("HOME") {
             return Some(
                 PathBuf::from(home)
                     .join(".config")
-                    .join("xmeta")
+                    .join(app)
                     .join("config.json"),
             );
         }
@@ -215,6 +240,10 @@ pub fn project_config_path(target: Option<&Path>) -> Option<PathBuf> {
         let candidate = directory.join(PROJECT_FILE);
         if candidate.is_file() {
             return Some(candidate);
+        }
+        let legacy = directory.join(LEGACY_PROJECT_FILE);
+        if legacy.is_file() {
+            return Some(legacy);
         }
     }
     None
@@ -256,17 +285,20 @@ pub fn unset_namespace(path: &Path) -> Result<(), CliError> {
 }
 
 fn env_namespace() -> Result<Option<String>, CliError> {
-    match env::var(ENV_NAMESPACE) {
-        Ok(value) if value.is_empty() => Ok(None),
-        Ok(value) => {
-            validate_cli_namespace(&value)?;
-            Ok(Some(value))
+    for key in [ENV_NAMESPACE, LEGACY_ENV_NAMESPACE] {
+        match env::var(key) {
+            Ok(value) if value.is_empty() => continue,
+            Ok(value) => {
+                validate_cli_namespace(&value)?;
+                return Ok(Some(value));
+            }
+            Err(env::VarError::NotPresent) => continue,
+            Err(env::VarError::NotUnicode(_)) => {
+                return Err(CliError::invalid(format!("{key} is not valid UTF-8")));
+            }
         }
-        Err(env::VarError::NotPresent) => Ok(None),
-        Err(env::VarError::NotUnicode(_)) => Err(CliError::invalid(format!(
-            "{ENV_NAMESPACE} is not valid UTF-8"
-        ))),
     }
+    Ok(None)
 }
 
 fn load_namespace(path: &Path) -> Result<Option<String>, CliError> {
