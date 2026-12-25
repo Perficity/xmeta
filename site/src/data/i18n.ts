@@ -31,7 +31,8 @@ const en = {
   hero: {
     title: ["Custom properties", "for every file."],
     subtitle: "Query your filesystem with SQL.",
-    description: "Add tags, ratings, and status to any file without changing its contents.",
+    description:
+      "Your filesystem is already a database—it just needs the right way in. Stop organizing files with deeply nested folder trees and sprawling filenames.",
     install: "Install Hexis",
     demo: "Try the demo",
   },
@@ -49,10 +50,10 @@ const en = {
   story: {
     label: "Field notes",
     title: "Beyond filenames and folders.",
-    question: ["Markdown has frontmatter.", "What about the PDF and CSV?"],
+    question: ["Markdown has frontmatter.", "What about every other file?"],
     note: "A survey of the outer reef",
-    intro: "A few lines at the top of a Markdown note give it a project and a status. Obsidian Bases lets you filter notes by those properties.",
-    answer: "With Hexis, you can give the dive report and coral counts the same fields. Values live in the filesystem, separate from frontmatter.",
+    intro: "Relying on deeply nested folder trees and long filenames makes files that span multiple projects hard to classify. Markdown notes work around this with frontmatter, letting tools like Obsidian Bases filter by properties.",
+    answer: "But PDFs, CSVs, videos, images, audio files, spreadsheets, and archives have no frontmatter. With Hexis, every format gets the same structured fields—stored natively in the filesystem, separate from file contents.",
   },
   model: {
     label: "Under the surface",
@@ -122,7 +123,8 @@ const zh: typeof en = {
   hero: {
     title: ["为每个文件", "添加自定义属性。"],
     subtitle: "用 SQL 查询你的文件系统。",
-    description: "给文件打标签、评分、标记状态，文件内容保持原样。",
+    description:
+      "你的文件系统已经是数据库了，只是缺少正确的打开方式——不必再用层层嵌套的目录树和长串文件名来管理文件。",
     install: "安装 Hexis",
     demo: "试试演示",
   },
@@ -140,10 +142,10 @@ const zh: typeof en = {
   story: {
     label: "调查笔记",
     title: "文件名和文件夹之外。",
-    question: ["Markdown 有 Frontmatter。", "那 PDF 和 CSV 呢？"],
+    question: ["Markdown 有 Frontmatter，", "那其他格式的文件呢？"],
     note: "外礁调查记录",
-    intro: "在 Markdown 笔记开头写上项目和状态，这几行就是 Frontmatter。用 Obsidian Bases，可以按这些属性筛选笔记。",
-    answer: "用 Hexis，潜水报告和珊瑚统计表也能拥有相同的字段。属性值单独保存在文件系统里，和笔记中的 Frontmatter 互不影响。",
+    intro: "靠层层嵌套的目录树和长串文件名来管理文件，一旦文件横跨多个项目，就非常不容易分类。Markdown 笔记可以在开头写上 Frontmatter，借助 Obsidian Bases 等工具按属性筛选。",
+    answer: "但 CSV、PDF、视频、图片、音频、电子表格和设计稿等格式并没有这种机制。用 Hexis，任何文件都能拥有统一的结构化字段——属性值直接保存在文件系统里，完全不改动文件内容。",
   },
   model: {
     label: "深入水下",
