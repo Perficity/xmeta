@@ -130,7 +130,7 @@ Explicit `fields` overrides the stored schema. On Windows, load
 The installers verify the native binary's checksum and version, install `hexis`
 to `~/.local/bin`, and create an `xmeta` compatibility symlink/shim. Re-run to
 update. Manual binaries and `SHA256SUMS` are on
-[GitHub Releases](https://github.com/mayneyao/xmeta/releases/latest).
+[GitHub Releases](https://github.com/mayneyao/hexis/releases/latest).
 For source builds, use `cargo install --path . --locked`.
 
 ```bash
@@ -221,13 +221,13 @@ read-only; use the CLI property commands for edits.
 
 ## Use with AI agents
 
-Install the `xmeta` [Agent Skill](skills/xmeta/SKILL.md) (follows the open Agent Skills specification) so AI coding agents like Claude Code, Codex, Cursor, and Gemini CLI can read, tag, and query files with `xmeta`:
+Install the `hexis` [Agent Skill](skills/hexis/SKILL.md) (follows the open Agent Skills specification) so AI coding agents like Claude Code, Codex, Cursor, and Gemini CLI can read, tag, and query files with `hexis`:
 
 ```bash
-# Install the xmeta skill for your AI coding agent (Claude Code, Codex, Cursor, etc.)
-npx skills add mayneyao/xmeta
+# Install the hexis skill for your AI coding agent (Claude Code, Codex, Cursor, etc.)
+npx skills add mayneyao/hexis
 # Or install globally across projects
-npx skills add mayneyao/xmeta -g
+npx skills add mayneyao/hexis -g
 ```
 
 ## Documentation
@@ -236,8 +236,8 @@ npx skills add mayneyao/xmeta -g
   functions, transactions, and platform details.
 - [CLI reference](docs/cli.md): commands, namespace configuration, options, and
   exit codes.
-- [Agent skill](skills/xmeta/SKILL.md): installable Agent Skills package for
-  operating xmeta via AI agents.
+- [Agent skill](skills/hexis/SKILL.md): installable Agent Skills package for
+  operating Hexis via AI agents.
 - [Agent guide](https://xmeta.eidos.space/docs/agent-guide.md) and
   [llms.txt](https://xmeta.eidos.space/llms.txt): workflows and documentation discovery.
 - [Release notes](RELEASE_NOTES.md): shipped changes and compatibility details.

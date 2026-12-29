@@ -35,7 +35,7 @@ main() {
   version=${HEXIS_VERSION:-${XMETA_VERSION:-}}
   install_dir=${HEXIS_INSTALL_DIR:-${XMETA_INSTALL_DIR:-"$HOME/.local/bin"}}
   latest_url=${HEXIS_LATEST_URL:-${XMETA_LATEST_URL:-https://xmeta.eidos.space/cli/latest.txt}}
-  download_base=${HEXIS_DOWNLOAD_BASE:-${XMETA_DOWNLOAD_BASE:-https://github.com/mayneyao/xmeta/releases/download}}
+  download_base=${HEXIS_DOWNLOAD_BASE:-${XMETA_DOWNLOAD_BASE:-https://github.com/mayneyao/hexis/releases/download}}
 
   while [ "$#" -gt 0 ]; do
     case "$1" in

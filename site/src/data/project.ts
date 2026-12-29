@@ -1,4 +1,4 @@
-export const repository = "https://github.com/mayneyao/xmeta";
+export const repository = "https://github.com/mayneyao/hexis";
 export const version = "0.7.0";
 export const siteOrigin = "https://xmeta.eidos.space";
 export const productUrl = "https://eidos.space/hexis";

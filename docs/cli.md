@@ -42,7 +42,7 @@ Installer environment variables: `HEXIS_VERSION`, `HEXIS_INSTALL_DIR`,
 with `XMETA_*` fallbacks.
 
 Manual downloads and `SHA256SUMS` are available on
-[GitHub Releases](https://github.com/mayneyao/xmeta/releases/latest).
+[GitHub Releases](https://github.com/mayneyao/hexis/releases/latest).
 To build from source:
 
 ```bash

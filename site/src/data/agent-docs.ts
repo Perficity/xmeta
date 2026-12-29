@@ -132,7 +132,7 @@ This site documents release ${version}. Use hexis --version and --help to check 
 
 ## Optional
 
-- [Agent skill](${repository}/tree/main/skills/xmeta/SKILL.md): Installable Agent Skills package (\`npx skills add mayneyao/xmeta\`).
+- [Agent skill](${repository}/tree/main/skills/hexis/SKILL.md): Installable Agent Skills package (\`npx skills add mayneyao/hexis\`).
 - [Repository](${repository}): Source code, license, and development information.
 - [Release ${version}](${repository}/releases/tag/v${version}): Native CLI, separate SQLite extension, and SHA256SUMS for supported platforms.
 `;
