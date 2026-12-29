@@ -369,6 +369,12 @@ fn assert_same_path(actual: &str, expected: &Path) {
     );
 }
 
+fn assert_path_eq(actual: &str, expected: &Path) {
+    let actual = Path::new(actual);
+    assert!(actual.is_absolute(), "path is not absolute: {actual:?}");
+    assert_eq!(actual, expected);
+}
+
 #[test]
 fn set_and_get_roundtrip() {
     let temp = tempdir().unwrap();
@@ -858,13 +864,177 @@ fn config_set_updates_user_namespace() {
     assert_eq!(report["source"], "user");
 
     assert_ok(&run(cwd, &["config", "unset"]));
-    assert!(!cwd.join(".test-config/hexis/config.json").exists());
+    assert!(!cwd
+        .join(".test-config")
+        .join("hexis")
+        .join("config.json")
+        .exists());
     let get = run(cwd, &["config", "get"]);
     assert_ok(&get);
     assert_eq!(
         String::from_utf8(get.stdout).unwrap(),
         format!("{DEFAULT_NAMESPACE}\n")
     );
+}
+
+#[test]
+fn legacy_only_user_config_is_active_for_path_writes_and_unset() {
+    let temp = tempdir().unwrap();
+    let cwd = temp.path();
+    write_file(&cwd.join("note.txt"), "content");
+    let legacy = cwd.join(".test-config").join("xmeta").join("config.json");
+    let new_user = cwd.join(".test-config").join("hexis").join("config.json");
+    fs::create_dir_all(legacy.parent().unwrap()).unwrap();
+    write_file(
+        &legacy,
+        r#"{"namespace":"space.eidos.legacy_user","future":true}"#,
+    );
+
+    // `config path` (text and JSON) agrees with the active legacy file.
+    let path = run(cwd, &["config", "path"]);
+    assert_ok(&path);
+    assert_same_path(String::from_utf8(path.stdout).unwrap().trim_end(), &legacy);
+    let path_json = run(cwd, &["--json", "config", "path"]);
+    assert_ok(&path_json);
+    assert_same_path(stdout_json(&path_json)["path"].as_str().unwrap(), &legacy);
+
+    // JSON report, namespace, and source_path agree on the legacy file.
+    let report = run(cwd, &["--json", "config"]);
+    assert_ok(&report);
+    let report = stdout_json(&report);
+    assert_eq!(report["namespace"], "space.eidos.legacy_user");
+    assert_eq!(report["source"], "user");
+    assert_same_path(report["user_config"].as_str().unwrap(), &legacy);
+    assert_same_path(report["source_path"].as_str().unwrap(), &legacy);
+    let human = run(cwd, &["config"]);
+    assert_ok(&human);
+    let human = String::from_utf8(human.stdout).unwrap();
+    let label = "user config: ";
+    let user_line = human
+        .lines()
+        .find(|line| line.starts_with(label))
+        .expect("human config output must include the user config path");
+    assert_path_eq(user_line.strip_prefix(label).unwrap().trim_end(), &legacy);
+
+    // Explicit `--config` overrides still win over the legacy user config.
+    let explicit = cwd.join("explicit.json");
+    write_file(&explicit, r#"{"namespace":"space.eidos.explicit"}"#);
+    let explicit_path = run(
+        cwd,
+        &["--config", explicit.to_str().unwrap(), "config", "path"],
+    );
+    assert_ok(&explicit_path);
+    let explicit_path = String::from_utf8(explicit_path.stdout).unwrap();
+    assert_path_eq(explicit_path.trim_end(), &explicit);
+
+    // Writes update the legacy file in place and do not create the new file.
+    assert_ok(&run(cwd, &["config", "set", "space.eidos.legacy_updated"]));
+    assert!(!new_user.exists());
+    let config: Value = serde_json::from_slice(&fs::read(&legacy).unwrap()).unwrap();
+    assert_eq!(config["namespace"], "space.eidos.legacy_updated");
+    assert_eq!(config["future"], true);
+
+    // Unset removes the namespace from the legacy file (preserving other
+    // keys) instead of no-oping on the missing hexis file.
+    assert_ok(&run(cwd, &["config", "unset"]));
+    assert!(!new_user.exists());
+    let config: Value = serde_json::from_slice(&fs::read(&legacy).unwrap()).unwrap();
+    assert!(config.get("namespace").is_none());
+    assert_eq!(config["future"], true);
+    let get = run(cwd, &["config", "get"]);
+    assert_ok(&get);
+    assert_eq!(
+        String::from_utf8(get.stdout).unwrap(),
+        format!("{DEFAULT_NAMESPACE}\n")
+    );
+
+    // A legacy file holding only the namespace is removed by unset.
+    write_file(&legacy, r#"{"namespace":"space.eidos.legacy_user"}"#);
+    assert_ok(&run(cwd, &["config", "unset"]));
+    assert!(!legacy.exists());
+    let get = run(cwd, &["config", "get"]);
+    assert_ok(&get);
+    assert_eq!(
+        String::from_utf8(get.stdout).unwrap(),
+        format!("{DEFAULT_NAMESPACE}\n")
+    );
+}
+
+#[test]
+fn both_user_configs_new_file_wins() {
+    let temp = tempdir().unwrap();
+    let cwd = temp.path();
+    write_file(&cwd.join("note.txt"), "content");
+    let legacy = cwd.join(".test-config").join("xmeta").join("config.json");
+    let new_user = cwd.join(".test-config").join("hexis").join("config.json");
+    fs::create_dir_all(legacy.parent().unwrap()).unwrap();
+    fs::create_dir_all(new_user.parent().unwrap()).unwrap();
+    let legacy_text = r#"{"namespace":"space.eidos.legacy_user"}"#;
+    write_file(&legacy, legacy_text);
+    write_file(
+        &new_user,
+        r#"{"namespace":"space.eidos.new_user","future":true}"#,
+    );
+
+    let path = run(cwd, &["config", "path"]);
+    assert_ok(&path);
+    assert_same_path(
+        String::from_utf8(path.stdout).unwrap().trim_end(),
+        &new_user,
+    );
+    let report = run(cwd, &["--json", "config"]);
+    assert_ok(&report);
+    let report = stdout_json(&report);
+    assert_eq!(report["namespace"], "space.eidos.new_user");
+    assert_same_path(report["user_config"].as_str().unwrap(), &new_user);
+    assert_same_path(report["source_path"].as_str().unwrap(), &new_user);
+
+    // Writes and unset target only the new file; legacy is untouched.
+    assert_ok(&run(cwd, &["config", "set", "space.eidos.new_updated"]));
+    assert_eq!(fs::read_to_string(&legacy).unwrap(), legacy_text);
+    let config: Value = serde_json::from_slice(&fs::read(&new_user).unwrap()).unwrap();
+    assert_eq!(config["namespace"], "space.eidos.new_updated");
+    assert_eq!(config["future"], true);
+
+    assert_ok(&run(cwd, &["config", "unset"]));
+    assert_eq!(fs::read_to_string(&legacy).unwrap(), legacy_text);
+    let config: Value = serde_json::from_slice(&fs::read(&new_user).unwrap()).unwrap();
+    assert!(config.get("namespace").is_none());
+    assert_eq!(config["future"], true);
+    let get = run(cwd, &["config", "get"]);
+    assert_ok(&get);
+    assert_eq!(
+        String::from_utf8(get.stdout).unwrap(),
+        format!("{DEFAULT_NAMESPACE}\n")
+    );
+}
+
+#[test]
+fn fresh_user_config_defaults_to_hexis() {
+    let temp = tempdir().unwrap();
+    let cwd = temp.path();
+    write_file(&cwd.join("note.txt"), "content");
+    let legacy = cwd.join(".test-config").join("xmeta").join("config.json");
+    let new_user = cwd.join(".test-config").join("hexis").join("config.json");
+
+    let path = run(cwd, &["config", "path"]);
+    assert_ok(&path);
+    let path = String::from_utf8(path.stdout).unwrap();
+    assert_path_eq(path.trim_end(), &new_user);
+    let report = run(cwd, &["--json", "config"]);
+    assert_ok(&report);
+    let report = stdout_json(&report);
+    assert_eq!(report["namespace"], DEFAULT_NAMESPACE);
+    assert_eq!(report["source"], "default");
+    assert_path_eq(report["user_config"].as_str().unwrap(), &new_user);
+
+    assert_ok(&run(cwd, &["config", "set", "space.eidos.user"]));
+    assert!(new_user.exists());
+    assert!(!legacy.exists());
+
+    assert_ok(&run(cwd, &["config", "unset"]));
+    assert!(!new_user.exists());
+    assert!(!legacy.exists());
 }
 
 #[test]

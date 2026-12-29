@@ -108,25 +108,14 @@ export type AgentDocument = keyof typeof agentDocuments;
 
 export const llmsIndex = `# Hexis (formerly xmeta)
 
-<<<<<<< HEAD
-> Native file metadata for agents and people. xmeta reads and writes properties on existing files; its fs_meta extension exposes a folder as a writable SQLite virtual table. Properties and folder schemas live in xattr (macOS/Linux) or NTFS ADS (Windows), with optional rebuildable local attribute indexes for fast SQL queries.
+> Native file metadata for agents and people. Hexis reads, writes, and queries properties on existing files; its fs_meta extension exposes a folder as a writable SQLite virtual table. Properties and folder schemas live natively in xattr (macOS/Linux) or NTFS ADS (Windows) as the source of truth, with optional rebuildable local attribute indexes for fast SQL queries.
 
-This site documents release ${version}. Use xmeta --version and --help to check the installed version. xmeta bundles SQLite and fs_meta: use xmeta query for folder SQL, xmeta schema for field declarations stored on the root folder, and xmeta index for attribute cache management. The separate extension is for SQLite application integration; Eidos Lite provides the general-purpose GUI; file metadata management there requires a Spark license. Respect target paths and namespaces, inspect before edits, and re-read after writes. query is read-only; CLI metadata writes are immediate, not SQL-transactional.
+This site documents release ${version}. Use hexis --version and --help to check the installed version (an xmeta compatibility alias is also installed). Hexis bundles SQLite and fs_meta: use hexis query for folder SQL, hexis schema for field declarations stored on the root folder, and hexis index for rebuildable local attribute index cache management. The separate extension is for SQLite application integration; Eidos Lite provides the general-purpose GUI; file metadata management there requires a Spark license. Respect target paths and namespaces, inspect before edits, and re-read after writes. query is read-only; CLI metadata writes are immediate, not SQL-transactional.
 
 ## Documentation
 
 - [Agent guide](${siteOrigin}/docs/agent-guide.md): Installation, metadata edits, folder schemas, built-in SQL queries, attribute indexes, namespaces, read/preview/write/verify workflow, and operating limits.
-- [CLI reference](${siteOrigin}/docs/cli.md): Exact xmeta commands, flags, configuration precedence, assignment syntax, exit codes, and limitations.
-=======
-> Native file metadata for agents and people. Hexis reads, writes, and queries properties on existing files; its fs_meta extension exposes a folder as a writable SQLite virtual table. Properties and folder schemas live natively in xattr (macOS/Linux) or NTFS ADS (Windows) as the source of truth, with an optional rebuildable local attribute index cache for fast repeated queries.
-
-This site documents release ${version}. Use hexis --version and --help to check the installed version (an xmeta compatibility alias is also installed). hexis bundles SQLite and fs_meta: use hexis query for folder SQL, hexis schema for field declarations stored on the root folder, and hexis index for derived index cache management. The separate extension is for SQLite application integration; Eidos Lite provides the general-purpose GUI; file metadata management there requires a Spark license. Respect target paths and namespaces, inspect before edits, and re-read after writes. query is read-only; CLI metadata writes are immediate, not SQL-transactional.
-
-## Documentation
-
-- [Agent guide](${siteOrigin}/docs/agent-guide.md): Installation, metadata edits, folder schemas, built-in SQL queries, namespaces, read/preview/write/verify workflow, and operating limits.
 - [CLI reference](${siteOrigin}/docs/cli.md): Exact hexis commands, flags, configuration precedence, assignment syntax, exit codes, and limitations.
->>>>>>> c219d9a (Rebrand xmeta CLI, installers, docs, and Pixel Coast site to Hexis)
 - [SQLite extension reference](${siteOrigin}/docs/extension.md): Separate extension installation/loading, virtual-table schema, queries, metadata writes, scalar functions, and transaction semantics.
 - [Full documentation](${siteOrigin}/llms-full.txt): The agent guide and both references in one plain-text Markdown document.
 

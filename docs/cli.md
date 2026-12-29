@@ -268,6 +268,13 @@ automatic discovery and is useful for scripts. Project config is discovered from
 the target path, so absolute paths work from any working directory; only use
 project configs from directories you trust.
 
+User config follows the same compatibility rule as project config: if an
+existing `hexis/config.json` is present it wins; otherwise an existing legacy
+`xmeta/config.json` is the active file, and `hexis config path`, `config set`,
+`config unset`, and the reported `user_config` all agree on it. Fresh installs
+with neither file default to `hexis/config.json`. An explicit `--config` path
+still overrides automatic discovery.
+
 ## Options
 
 | Option                 | Description                                                  |

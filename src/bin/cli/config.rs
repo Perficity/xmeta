@@ -83,8 +83,7 @@ pub fn resolve(
     explicit_config: Option<&Path>,
     target: Option<&Path>,
 ) -> Result<Resolved, CliError> {
-    let user_path = user_config_path();
-    let legacy_user_path = legacy_user_config_path();
+    let user_path = active_user_config_path();
     let project_path = project_config_path(target);
     let explicit_path = explicit_config.map(Path::to_path_buf);
 
@@ -147,18 +146,6 @@ pub fn resolve(
         }
     }
 
-    if let Some(path) = &legacy_user_path {
-        if let Some(namespace) = load_namespace(path)? {
-            return Ok(Resolved {
-                namespace,
-                source: Source::User(path.clone()),
-                user_path,
-                project_path,
-                explicit_path,
-            });
-        }
-    }
-
     Ok(Resolved {
         namespace: DEFAULT_NAMESPACE.to_owned(),
         source: Source::Default,
@@ -176,6 +163,22 @@ pub fn user_config_path() -> Option<PathBuf> {
 /// Legacy user-level config path (`xmeta/config.json`), read as fallback.
 pub fn legacy_user_config_path() -> Option<PathBuf> {
     user_config_path_for("xmeta")
+}
+
+/// Active user config path, mirroring `project_config_path` compatibility:
+/// an existing `hexis/config.json` wins, otherwise an existing legacy
+/// `xmeta/config.json` is the active file, and fresh installs default to the
+/// `hexis` path. `config path`, user writes/unset, and the reported
+/// `user_config` all use this path so they agree on the same file.
+pub fn active_user_config_path() -> Option<PathBuf> {
+    let new_path = user_config_path()?;
+    if new_path.is_file() {
+        return Some(new_path);
+    }
+    match legacy_user_config_path() {
+        Some(legacy_path) if legacy_path.is_file() => Some(legacy_path),
+        _ => Some(new_path),
+    }
 }
 
 fn user_config_path_for(app: &str) -> Option<PathBuf> {
@@ -215,7 +218,7 @@ fn user_config_path_for(app: &str) -> Option<PathBuf> {
 }
 
 pub fn user_config_target() -> Result<PathBuf, CliError> {
-    user_config_path().ok_or_else(|| {
+    active_user_config_path().ok_or_else(|| {
         CliError::new(
             CliErrorKind::Io,
             "cannot determine the user config directory",

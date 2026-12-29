@@ -162,3 +162,45 @@ test("README documents npx skills installation and links SKILL.md", async () => 
   assert.match(readme, /npx skills add mayneyao\/hexis/);
   assert.match(readme, /skills\/hexis\/SKILL\.md/);
 });
+
+test("agent docs llms index has no conflict markers or duplicate docs (#11)", async () => {
+  const source = await readFile(
+    path.join(repoRoot, "site/src/data/agent-docs.ts"),
+    "utf8",
+  );
+  assert.doesNotMatch(
+    source,
+    /^<{7} |^={7}$|^>{7} /m,
+    "agent-docs.ts must not contain unresolved merge conflict markers",
+  );
+
+  const indexStart = source.indexOf("export const llmsIndex");
+  assert.ok(indexStart >= 0, "agent-docs.ts must export llmsIndex");
+  const templateStart = source.indexOf("`", indexStart);
+  const templateEnd = source.indexOf("\n`;", templateStart);
+  assert.ok(templateStart >= 0 && templateEnd > templateStart, "llmsIndex template not found");
+  const llmsIndex = source.slice(templateStart, templateEnd);
+
+  assert.match(llmsIndex, /# Hexis \(formerly xmeta\)/);
+  assert.match(llmsIndex, /Hexis reads, writes, and queries properties/);
+  assert.match(llmsIndex, /attribute indexes/);
+  assert.match(llmsIndex, /hexis --version/);
+  assert.match(llmsIndex, /hexis query/);
+  assert.match(llmsIndex, /hexis schema/);
+  assert.match(llmsIndex, /hexis index/);
+  assert.doesNotMatch(llmsIndex, /xmeta reads and writes/);
+  assert.doesNotMatch(llmsIndex, /Exact xmeta commands/);
+
+  const expectedLinks = [
+    "/docs/agent-guide.md",
+    "/docs/cli.md",
+    "/docs/extension.md",
+    "/llms-full.txt",
+  ];
+  for (const link of expectedLinks) {
+    const occurrences = llmsIndex.split(link).length - 1;
+    assert.equal(occurrences, 1, `llmsIndex must link ${link} exactly once, found ${occurrences}`);
+  }
+  const documentationHeadings = llmsIndex.split("## Documentation").length - 1;
+  assert.equal(documentationHeadings, 1, "llmsIndex must have exactly one Documentation section");
+});
